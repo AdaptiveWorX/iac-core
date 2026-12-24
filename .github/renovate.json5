@@ -144,7 +144,7 @@
       automerge: false,
     },
     {
-      // The build stays on TypeScript 6 until Nx supports 7 (Nx 23 reads
+      // The build stays on TypeScript 6 until Nx supports 7 (Nx 24 reads
       // tsconfigs through the TypeScript JS API, which TS 7 dropped). A
       // TypeScript major for the build never automerges and waits for
       // Dashboard approval, so Renovate doesn't keep proposing it. The
