@@ -12,6 +12,7 @@ For Azure deployments, the package is still useful as a **secrets + region resol
 
 ```bash
 pnpm add @adaptiveworx/iac-core @adaptiveworx/iac-schemas zod
+pnpm add @infisical/sdk   # only if you read secrets from Infisical
 pnpm add @pulumi/pulumi @pulumi/azure-native
 ```
 

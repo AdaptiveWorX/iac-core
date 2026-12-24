@@ -78,15 +78,18 @@
     "registry": "https://registry.npmjs.org/"
   },
   "dependencies": {
-    "@adaptiveworx/iac-schemas": "workspace:^",
-    "@infisical/sdk": "^5.0.2"
+    "@adaptiveworx/iac-schemas": "workspace:^"
   },
   "peerDependencies": {
+    "@infisical/sdk": "^5.0.2",
     "@pulumi/pulumi": "^3.0.0",
     "typescript": "^6.0.0 || ^7.0.0",
     "zod": "^4.0.0"
   },
   "peerDependenciesMeta": {
+    "@infisical/sdk": {
+      "optional": true
+    },
     "@pulumi/pulumi": {
       "optional": false
     },
@@ -95,6 +98,7 @@
     }
   },
   "devDependencies": {
+    "@infisical/sdk": "^5.0.2",
     "@pulumi/pulumi": "^3.266.0",
     "typescript": "^6.0.0",
     "zod": "^4.6.7"
