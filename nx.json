@@ -4,6 +4,7 @@
   "affected": {
     "legacy": true
   },
+  "analytics": false,
   "workspaceLayout": {
     "libsDir": "packages",
     "appsDir": "packages"
