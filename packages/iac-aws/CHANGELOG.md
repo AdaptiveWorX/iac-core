@@ -1,3 +1,17 @@
+## 0.6.2 (2026-12-24)
+
+### 🩹 Fixes
+
+- **iac-aws:** accept @adaptiveworx/iac-core 0.7 as a peer ([#97](https://github.com/AdaptiveWorX/iac-core/pull/97))
+
+### 🧱 Updated Dependencies
+
+- Updated @adaptiveworx/iac-core to 0.7.0
+
+### ❤️ Thank You
+
+- Lloyd Mangnall @lloydmangnall
+
 ## 0.6.1 (2026-10-29)
 
 ### 🩹 Fixes

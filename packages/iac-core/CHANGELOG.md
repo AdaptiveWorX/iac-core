@@ -1,3 +1,23 @@
+## 0.7.0 (2026-12-24)
+
+### 🚀 Features
+
+- ⚠️  **iac-core:** make @infisical/sdk an optional peer ([#95](https://github.com/AdaptiveWorX/iac-core/pull/95))
+
+### ⚠️  Breaking Changes
+
+- **iac-core:** make @infisical/sdk an optional peer  ([#95](https://github.com/AdaptiveWorX/iac-core/pull/95))
+  a project that reads secrets from Infisical must add @infisical/sdk
+  (^5.0.2) to its own dependencies, including when it does so through iac-aws's
+  AwsAccountRegistry. Without it, every SecretManager read throws while
+  INFISICAL_CLIENT_ID and INFISICAL_CLIENT_SECRET are set. No public function signature
+  changes: the SDK now loads asynchronously, but the SecretManager constructor is still
+  synchronous and its read methods already returned promises.
+
+### ❤️ Thank You
+
+- Lloyd Mangnall @lloydmangnall
+
 ## 0.6.0 (2026-10-29)
 
 ### 🚀 Features
