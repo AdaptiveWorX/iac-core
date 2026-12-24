@@ -8,9 +8,13 @@
  * Modern secrets management using Infisical Universal Auth.
  * Supports both local development and GitHub Actions with the same auth method.
  * Paths: /aws, /github, /cloudflare, / (flat structure from infisical-sync.ts)
+ *
+ * `@infisical/sdk` is an optional peer dependency, loaded only when Infisical
+ * credentials are set. Import it here as a type only, and keep its types out of
+ * every exported signature: the published .d.ts must not reference it.
  */
 
-import { InfisicalSDK } from "@infisical/sdk";
+import type { InfisicalSDK } from "@infisical/sdk";
 import * as pulumi from "@pulumi/pulumi";
 
 const DEFAULT_ENVIRONMENT = "dev";
@@ -54,6 +58,17 @@ function describeError(
   }
 }
 
+function sdkLoadFailure(cause: unknown): Error {
+  return new Error(
+    "❌ INFISICAL_CLIENT_ID and INFISICAL_CLIENT_SECRET are set, but @infisical/sdk could not be loaded: " +
+      `${describeError(cause, "Import failed")}\n` +
+      "💡 @infisical/sdk is an optional peer dependency of @adaptiveworx/iac-core. " +
+      "Install it in your project (e.g. pnpm add @infisical/sdk), " +
+      "or unset both variables to read secrets from environment variables.",
+    { cause }
+  );
+}
+
 export interface SecretContext {
   readonly environment?: string;
   /** The Infisical folder `/{provider}` is searched before `/` (default aws). */
@@ -74,6 +89,7 @@ export class SecretManager {
   private useInfisical = false;
   private authenticated = false;
   private initializationPromise: Promise<void> | null = null;
+  private sdkLoadError: Error | null = null;
   private readonly defaultContext: SecretContext | undefined;
 
   constructor(defaultContext?: SecretContext) {
@@ -85,69 +101,63 @@ export class SecretManager {
   /**
    * Ensures Infisical is initialized before use.
    * Called automatically by getSecret() methods.
+   *
+   * Throws if Infisical credentials are set but the SDK can't be loaded. The
+   * failure is held until here because the module-level singleton initializes on
+   * import, and importing iac-core must work without the SDK.
    */
   private async ensureInitialized(): Promise<void> {
     if (this.initializationPromise !== null) {
       await this.initializationPromise;
       this.initializationPromise = null;
     }
+    if (this.sdkLoadError !== null) {
+      throw this.sdkLoadError;
+    }
   }
 
   private async initializeInfisical(): Promise<void> {
-    try {
-      const siteUrl = getEnvVar("INFISICAL_SITE_URL");
+    const siteUrl = getEnvVar("INFISICAL_SITE_URL");
+    const clientId = getEnvVar("INFISICAL_CLIENT_ID");
+    const clientSecret = getEnvVar("INFISICAL_CLIENT_SECRET");
 
-      // Initialize SDK
-      this.infisical =
-        typeof siteUrl === "string" && siteUrl.length > 0
-          ? new InfisicalSDK({ siteUrl })
-          : new InfisicalSDK();
-
-      // Try Universal Auth with machine identity credentials (works in both GitHub Actions and local dev)
-      const clientId = getEnvVar("INFISICAL_CLIENT_ID");
-      const clientSecret = getEnvVar("INFISICAL_CLIENT_SECRET");
-
-      if (
-        typeof clientId === "string" &&
-        clientId.length > 0 &&
-        typeof clientSecret === "string" &&
-        clientSecret.length > 0
-      ) {
-        try {
-          await this.infisical.auth().universalAuth.login({
-            clientId,
-            clientSecret,
-          });
-          this.authenticated = true;
-          this.useInfisical = true;
-          void pulumi.log.info("🔐 Infisical using Universal Auth (machine identity)");
-          return await Promise.resolve();
-        } catch (error: unknown) {
-          const errorMessage = describeError(error, "Authentication failed", [
-            clientSecret,
-            clientId,
-          ]);
-          void pulumi.log.warn(`⚠️ Universal Auth login failed: ${errorMessage}`);
-          // Fall through to env vars fallback
-        }
+    // Universal Auth with machine identity credentials (works in both GitHub Actions and local dev)
+    if (clientId !== undefined && clientSecret !== undefined) {
+      let sdk: typeof import("@infisical/sdk");
+      try {
+        sdk = await import("@infisical/sdk");
+      } catch (error: unknown) {
+        this.sdkLoadError = sdkLoadFailure(error);
+        return;
       }
 
-      // Fallback to environment variables for secrets
-      // This requires secrets to be in .env.{provider}.{env} files (use env-refresh)
-      void pulumi.log.info("ℹ️  Using environment variables for secrets (local development mode)");
-      void pulumi.log.info(
-        "💡 Tip: Set INFISICAL_CLIENT_ID and INFISICAL_CLIENT_SECRET for cross-environment access"
-      );
-      return await Promise.resolve();
-    } catch (error: unknown) {
-      const errorMessage = describeError(error, "Initialization failed", [
-        getEnvVar("INFISICAL_CLIENT_SECRET"),
-        getEnvVar("INFISICAL_CLIENT_ID"),
-      ]);
-      void pulumi.log.warn(`⚠️ Failed to initialize Infisical: ${errorMessage}`);
-      void pulumi.log.info("🔄 Falling back to environment variables");
-      this.useInfisical = false;
+      try {
+        this.infisical =
+          siteUrl === undefined ? new sdk.InfisicalSDK() : new sdk.InfisicalSDK({ siteUrl });
+        await this.infisical.auth().universalAuth.login({
+          clientId,
+          clientSecret,
+        });
+        this.authenticated = true;
+        this.useInfisical = true;
+        void pulumi.log.info("🔐 Infisical using Universal Auth (machine identity)");
+        return;
+      } catch (error: unknown) {
+        const errorMessage = describeError(error, "Authentication failed", [
+          clientSecret,
+          clientId,
+        ]);
+        void pulumi.log.warn(`⚠️ Universal Auth login failed: ${errorMessage}`);
+        // Fall through to env vars fallback
+      }
     }
+
+    // Fallback to environment variables for secrets
+    // This requires secrets to be in .env.{provider}.{env} files (use env-refresh)
+    void pulumi.log.info("ℹ️  Using environment variables for secrets (local development mode)");
+    void pulumi.log.info(
+      "💡 Tip: Set INFISICAL_CLIENT_ID and INFISICAL_CLIENT_SECRET for cross-environment access"
+    );
   }
 
   private resolveContext(context?: SecretContext): ResolvedContext {
@@ -267,6 +277,8 @@ export class SecretManager {
     defaultValue: string,
     context?: SecretContext
   ): Promise<string> {
+    // Outside the try: a failed SDK load must surface, never become the default.
+    await this.ensureInitialized();
     try {
       return await this.getSecret(key, context);
     } catch (error: unknown) {
@@ -282,6 +294,8 @@ export class SecretManager {
     defaultValue = false,
     context?: SecretContext
   ): Promise<boolean> {
+    // Outside the try: a failed SDK load must surface, never become the default.
+    await this.ensureInitialized();
     try {
       const value = await this.getSecret(key, context);
       const normalised = value.toLowerCase().trim();
@@ -303,6 +317,9 @@ export class SecretManager {
     const recommendedSecrets = ["ORG_TENANT", "ORG_NAME", "ORG_DOMAIN"];
 
     const missingSecrets: string[] = [];
+
+    // Outside the loop's catch: a failed SDK load is not a missing secret.
+    await this.ensureInitialized();
 
     for (const secret of recommendedSecrets) {
       try {
