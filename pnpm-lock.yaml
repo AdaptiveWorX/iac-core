@@ -245,10 +245,10 @@ importers:
       '@adaptiveworx/iac-schemas':
         specifier: workspace:^
         version: link:../iac-schemas
+    devDependencies:
       '@infisical/sdk':
         specifier: ^5.0.2
         version: 5.0.2
-    devDependencies:
       '@pulumi/pulumi':
         specifier: ^3.266.0
         version: 3.266.0(supports-color@7.2.0)(typescript@6.0.3)

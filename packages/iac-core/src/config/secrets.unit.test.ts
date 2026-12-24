@@ -110,12 +110,21 @@ describe("SecretManager — current API", () => {
       expect(sm).toBeInstanceOf(SecretManager);
     });
 
-    it("kicks off Infisical SDK init eagerly when client creds are present", () => {
+    it("kicks off Infisical SDK init eagerly when client creds are present", async () => {
       process.env.INFISICAL_CLIENT_ID = "id";
       process.env.INFISICAL_CLIENT_SECRET = "secret";
-      // Construct + immediately drop — InfisicalSDK should be instantiated.
+      // Construct + immediately drop — InfisicalSDK should be instantiated
+      // without a getSecret call, once its dynamic import resolves.
       void new SecretManager();
-      expect(ConstructorSpy).toHaveBeenCalledTimes(1);
+      await vi.waitFor(() => expect(ConstructorSpy).toHaveBeenCalledTimes(1));
+    });
+
+    it("never instantiates the SDK without both client creds", async () => {
+      process.env.INFISICAL_SITE_URL = "https://infisical.example.com";
+      process.env.INFISICAL_CLIENT_ID = "id";
+      process.env.SOMEKEY = "value";
+      await expect(new SecretManager().getSecret("SOMEKEY")).resolves.toBe("value");
+      expect(ConstructorSpy).not.toHaveBeenCalled();
     });
 
     it("honors INFISICAL_SITE_URL when set", async () => {
