@@ -57,8 +57,8 @@ runs `commitlint` and rejects malformed messages.
   scope `repo` AND a non-bumping type (`chore(repo):`, `ci(repo):`,
   `docs(repo):`, etc.). These shouldn't bump anything.
 - A single commit changes a single package surface. If you have to
-  touch two packages for one logical change, split into two commits —
-  one per scope.
+  touch two packages for one logical change, open a PR per package:
+  `main` takes squash merges only, so a PR lands as one commit.
 - Never use `feat(repo):` or `fix(repo):`. Version-bumping types
   attached to a non-package scope trigger file-touch fallback across
   every package.

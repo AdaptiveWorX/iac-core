@@ -57,12 +57,11 @@ README and CHANGELOG.
 
 1. Create a topic branch off `main`.
 2. Make your changes. Keep commits focused; one logical change per commit.
-   Each commit subject lands on `main` as-is (rebase merge — see
-   [Merging](#merging) below), so each subject must be a properly-scoped
-   conventional commit.
+   Each subject must be a properly-scoped conventional commit. The PR is
+   squashed when it merges (see [Merging](#merging) below).
 3. Run the local quality gates (see below).
-4. Push and open a PR. The PR title is a reviewer summary; the
-   release-relevant signal comes from per-commit subjects.
+4. Push and open a PR. The squashed commit's subject drives the release:
+   the commit's own for a single-commit PR, otherwise the PR title.
 
 ### Local quality gates
 
@@ -97,9 +96,20 @@ Nx caches results, so the second run is near-instant.
 
 ### Merging
 
-All three GitHub merge strategies are enabled. The right strategy
-depends on the shape of the PR — pick whichever gives `main` a
-properly-scoped Conventional Commit subject for every released change.
+**Squash-merge every PR.** `main` requires signed commits. GitHub signs the
+commit a squash creates, but it can't sign the commits a rebase merge
+rewrites, so it refuses them ("Rebase merges cannot be automatically signed
+by GitHub") even when the PR's own commits are signed. Merge commits are
+disabled.
+
+A squash puts one commit on `main`, so **a PR releases at most one package**.
+Open a PR per package when a change needs two (e.g. `iac-core`, then the
+`iac-aws` peer range that accepts it): squashed together, the second package
+loses its own bump and changelog entry (PR #20 hit this).
+
+GitHub fills in the squash message from the PR: a single commit's own message,
+or the PR title plus every commit message. Keep any `BREAKING CHANGE:`
+paragraph, because Nx copies it into the changelog.
 
 The hard requirement is that **every commit landing on `main` is a
 valid Conventional Commit with a scope from the package allowlist**.
@@ -112,22 +122,10 @@ Two gates enforce this:
    PR title before merge is allowed, mirroring the same `types` and
    `scopes` from [`commitlint.config.cjs`](./commitlint.config.cjs).
 
-With both gates wired, the maintainer can pick whichever merge
-strategy fits the PR:
-
-| PR shape | Recommended merge | Why |
-|---|---|---|
-| Single commit, clean conventional subject | **Rebase** or **squash** (rebase = less ceremony) | Either works. PR title and the commit subject usually match anyway. |
-| Multiple commits, each scoped/conventional, multi-package | **Rebase** | Preserves per-commit attribution. Nx Release sees each scoped commit and bumps each package correctly. **Don't squash** — collapsing erases the per-package signal (PR #20 hit this). |
-| Messy / WIP / non-conventional commits, single logical change | **Squash** | The validated PR title becomes the single Conventional Commit on `main`. PR-title validation guarantees the squash subject is well-formed. |
-| External contributor PR with messy history | **Squash** | Same as above. The squash subject is normalised to the validated PR title; contributors don't need to learn conventional-commit hygiene. |
-| Unusual cases (dependency mass-merge, vendor sync) | **Merge commit** | Preserves history without forcing rebase resolution. Rare. |
-
 **The PR title MUST be a valid Conventional Commit** with a scope from
-the allowlist — even when you intend to rebase merge. The title is the
-reviewer-facing summary AND it's what a future "oops, squashed by
-mistake" survives. Catching a bad title at PR-open time is much cheaper
-than fixing main after a botched merge.
+the allowlist: for a PR with several commits it becomes the commit on
+`main`, so it drives the release. Catching a bad title at PR-open time is
+much cheaper than fixing main after a botched merge.
 
 ### Branch + tag protection
 
@@ -140,8 +138,9 @@ can reason about what they will and won't be allowed to do.
 
 - Pull request required (no direct pushes for non-bypass actors)
 - All status checks must pass (`validate` from [`ci.yml`](./.github/workflows/ci.yml))
-- Linear history required (pairs with the rebase-merge default — no
-  merge commits land on `main` unless explicitly authored)
+- Linear history required (no merge commits)
+- Signed commits required, which is why PRs are squash-merged (see
+  [Merging](#merging))
 - Force-pushes blocked
 - Branch deletion blocked
 - Bypass: repository administrators (currently the sole maintainer).
@@ -244,7 +243,7 @@ To keep version bumps meaningful, follow these rules without exception:
 |---|---|
 | **`feat:` and `fix:` always carry a single package scope** (e.g. `feat(iac-core):`). | These commits *will* bump a package — the scope tells Nx Release exactly which one. |
 | **Cross-cutting work (tooling, monorepo plumbing, repo docs) uses scope `repo` AND a non-bumping type** (`chore(repo):`, `ci(repo):`, `build(repo):`, `docs(repo):`, `refactor(repo):`). | These shouldn't bump anything; the type config makes them no-ops, and `repo` signals "not a package change." |
-| **A single commit changes a single package surface.** If you have to touch two packages for one logical change, split it into two commits — one per scope. | Otherwise the second package gets attributed via file-touch and bumps for the wrong reason. |
+| **A single commit changes a single package surface.** If you have to touch two packages for one logical change, open a PR per package: a squash merge folds a PR's commits into one. | Otherwise the second package gets attributed via file-touch and bumps for the wrong reason. |
 | **Never use `feat(repo):` or `fix(repo):`.** | These are version-bumping types attached to a non-package scope — they trigger file-touch fallback across every package. If you find yourself wanting to write this, the change either belongs to a specific package (use that scope) or isn't really a feat/fix (use `chore`/`refactor`/`build`). |
 
 ### Allowed scopes
@@ -277,7 +276,7 @@ build(repo): bump @types/node to 26.x
 feat(repo): convert to Nx monorepo               # never use feat(repo) — bumps every package
 fix(repo): formatting nits                       # not a fix; use chore
 feat: add VPC peering                            # missing scope — file-touch fallback
-feat(iac-core, iac-aws): touch both              # comma-scopes don't work — split commits
+feat(iac-core, iac-aws): touch both              # comma-scopes don't work — one PR per package
 chore(iac-core)!: drop deprecated method         # ! on chore is a contradiction; use feat!: or refactor!:
 ```
 
