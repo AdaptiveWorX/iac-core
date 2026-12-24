@@ -112,9 +112,9 @@ pnpm format:check       # Check only
 - **Node 26** (`.nvmrc`) and a **pnpm 12** workspace (settings in
   `pnpm-workspace.yaml`: a strict 3-day `minimumReleaseAge`, an explicit
   `allowBuilds` map)
-- **Nx 23** for build orchestration, caching, affected graph, releases
+- **Nx 24** for build orchestration, caching, affected graph, releases
 - **TypeScript 6** builds the packages, with `@tsconfig/strictest`, until
-  Nx supports TypeScript 7 (Nx 23 reads tsconfigs through the TypeScript JS
+  Nx supports TypeScript 7 (Nx 24 reads tsconfigs through the TypeScript JS
   API, which 7 dropped). **Consumers may use TypeScript 6 or 7**: the
   `typescript` peer is `^6.0.0 || ^7.0.0`, and `tools/ts7-consumer` (part of
   every `typecheck` run) type-checks each package's emitted `.d.ts` with
