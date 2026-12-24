@@ -20,6 +20,12 @@ npm install @adaptiveworx/iac-core
 pnpm add zod
 ```
 
+`@infisical/sdk` is an optional peer dependency. Install it only if `SecretManager` should read from Infisical:
+
+```bash
+pnpm add @infisical/sdk
+```
+
 ## Quick start
 
 ```ts
@@ -140,6 +146,8 @@ The package follows a "config-in, behavior-out" pattern. Classes consume validat
 | `INFISICAL_SITE_URL` | Self-hosted Infisical URL (defaults to public Infisical) |
 
 When Infisical credentials are absent, `SecretManager` falls back to `.env.{IAC_ENV}` files for local development.
+
+Setting both `INFISICAL_CLIENT_ID` and `INFISICAL_CLIENT_SECRET` selects Infisical, which needs `@infisical/sdk` installed. If it isn't, importing iac-core still works, but every `SecretManager` read (`getOptionalSecret`, `getBooleanSecret` and `healthCheck` included) throws an error saying to install it.
 
 ## Multi-tenant override pattern
 
@@ -459,8 +467,8 @@ if (!result.success) {
 | Node.js | `>=22.0.0` |
 | TypeScript | `^5.9.3` |
 | Pulumi | `^3.200.0` |
-| Zod | `^3.22.0 \|\| ^4.0.0` (peer) |
-| Infisical SDK | `^4.0.6` |
+| Zod | `^4.0.0` (peer) |
+| Infisical SDK | `^5.0.2` (optional peer) |
 
 ## Stability
 

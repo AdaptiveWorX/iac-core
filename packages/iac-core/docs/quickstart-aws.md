@@ -11,6 +11,7 @@ This guide walks through using `@adaptiveworx/iac-core` to deploy a typical AWS 
 
 ```bash
 pnpm add @adaptiveworx/iac-core @adaptiveworx/iac-schemas zod
+pnpm add @infisical/sdk   # only if you read secrets from Infisical
 pnpm add @pulumi/pulumi @pulumi/aws
 ```
 

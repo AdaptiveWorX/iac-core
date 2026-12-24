@@ -12,6 +12,7 @@ For GCP deployments, use the package for secrets + region resolution + Pulumi st
 
 ```bash
 pnpm add @adaptiveworx/iac-core @adaptiveworx/iac-schemas zod
+pnpm add @infisical/sdk   # only if you read secrets from Infisical
 pnpm add @pulumi/pulumi @pulumi/gcp
 ```
 
